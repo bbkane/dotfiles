@@ -130,7 +130,10 @@ bindkey "\e\e[C" forward-word
 # man zshoptions
 
 # https://scriptingosx.com/2019/06/moving-to-zsh-part-3-shell-options/
-HISTFILE="${ZDOTDIR:-$HOME}/.zsh_history"
+# Own directory so Copilot automations can be granted read access to it
+# (permissions-config.json allowed_directories only accepts directories)
+HISTFILE="$HOME/.local/state/zsh/history"
+[[ -d "${HISTFILE:h}" ]] || mkdir -p "${HISTFILE:h}"
 # Keep in-memory history >= on-disk history (HISTSIZE >= SAVEHIST)
 HISTSIZE=50000
 SAVEHIST=50000
