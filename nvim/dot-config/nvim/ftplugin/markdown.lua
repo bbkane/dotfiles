@@ -23,9 +23,9 @@ local function replace_with_link(srow, scol, erow, ecol, desc)
     vim.api.nvim_buf_set_text(0, srow, scol, erow, ecol, text)
     local col
     if desc == "" then
-        col = scol + 1 -- inside the brackets: [<here>](...)
+        col = scol + 1                      -- inside the brackets: [<here>](...)
     elseif link ~= "" then
-        col = scol + #text -- after the closing paren: [desc](link)<here>
+        col = scol + #text                  -- after the closing paren: [desc](link)<here>
     else
         col = scol + #("[" .. desc .. "](") -- inside the empty parens: [desc](<here>)
     end
@@ -41,10 +41,10 @@ local function insert_link()
         return c ~= "" and c:match("[%w_]") ~= nil
     end
     local s, e = col, col
-    while s > 0 and is_word(s) do s = s - 1 end -- char left of boundary s
+    while s > 0 and is_word(s) do s = s - 1 end         -- char left of boundary s
     while e < #line and is_word(e + 1) do e = e + 1 end -- char right of boundary e
     local r, c = replace_with_link(row - 1, s, row - 1, e, line:sub(s + 1, e))
-    vim.api.nvim_win_set_cursor(0, { r + 1, c }) -- already in insert mode
+    vim.api.nvim_win_set_cursor(0, { r + 1, c })        -- already in insert mode
 end
 
 -- Visual mode: description is the selection (its end of the link, then insert).
