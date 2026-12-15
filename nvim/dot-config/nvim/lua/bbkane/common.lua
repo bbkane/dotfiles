@@ -7,8 +7,8 @@ vim.g.maplocalleader = "\\" -- Same for `maplocalleader`
 vim.keymap.set('i', 'jk', '<Esc>')
 
 -- Insert mode: jump to end/start of file
-vim.keymap.set('i', '<C-End>', '<Esc>G$a', { noremap = true })
-vim.keymap.set('i', '<C-Home>', '<Esc>gga', { noremap = true })
+vim.keymap.set('i', '<C-End>', '<Esc>G$a')
+vim.keymap.set('i', '<C-Home>', '<Esc>gga')
 
 -- map j to gj and k to gk, so line navigation ignores line wrap
 -- nnoremap j gj
@@ -61,6 +61,9 @@ vim.o.inccommand = "split"
 -- sluggish; 300 makes it pop quickly. Also the window for chords like `jk`->Esc.
 vim.o.timeoutlen = 300
 
+-- CursorHold delay (ms), including 0.13's `current_line` diagnostic virtual_lines.
+vim.o.updatetime = 300
+
 -- https://stackoverflow.com/a/65352148/2958070
 -- https://www.reddit.com/r/neovim/comments/w1ujir/mouse_enabled_by_default_in_git_master/?utm_source=share&utm_medium=web2x&context=3
 -- vim.o.mouse = ''
@@ -96,7 +99,6 @@ if vim.g.neovide then
     local function change_scale(delta)
         vim.g.neovide_scale_factor = math.max(0.3, vim.g.neovide_scale_factor + delta)
     end
-    vim.keymap.set("n", "<C-=>", function() change_scale(0.1) end, { desc = "Neovide: zoom in" })
-    vim.keymap.set("n", "<C-+>", function() change_scale(0.1) end, { desc = "Neovide: zoom in" })
+    vim.keymap.set("n", { "<C-=>", "<C-+>" }, function() change_scale(0.1) end, { desc = "Neovide: zoom in" })
     vim.keymap.set("n", "<C-->", function() change_scale(-0.1) end, { desc = "Neovide: zoom out" })
 end

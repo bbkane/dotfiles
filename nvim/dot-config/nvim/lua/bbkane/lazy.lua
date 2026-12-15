@@ -20,11 +20,10 @@ if not vim.uv.fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
--- nvim-tree recommends disabling netrw to avoid conflicts; must happen before
--- any plugin loads (and before nvim-tree's setup). This means :Ex/:Explore
--- (netrw) no longer work - use <leader>e (nvim-tree) to browse files instead.
-vim.g.loaded_netrw = 1
-vim.g.loaded_netrwPlugin = 1
+-- Disable Neovim 0.13's built-in directory browser (`dir`) so it doesn't
+-- conflict with nvim-tree (must happen before plugin/ files load). Use
+-- <leader>e (nvim-tree) to browse files instead.
+vim.g.loaded_nvim_dir_plugin = 1
 
 require("lazy").setup({
     -- start color schemes
@@ -306,6 +305,7 @@ require("lazy").setup({
                     elseif opts.args == "delete" then
                         sessions.delete(sessions.config.file, { force = true })
                     elseif opts.args == "restart" then
+                        -- Obsolete in Neovim 0.13+: :restart / ZR saves & restores the session.
                         sessions.restart()
                     else
                         error("Usage: MiniSessions save|load|delete|restart")
@@ -472,18 +472,18 @@ require("lazy").setup({
         branch = "main",
         config = function()
             local configs = require("nvim-treesitter")
-            configs.install({ "bash", "diff", "gitcommit", "go", "markdown", "markdown_inline", "python", "rust", "sql",
+            configs.install({ "bash", "gitcommit", "go", "markdown", "markdown_inline", "python", "rust", "sql",
                 "yaml" }):wait(300000)
         end
     },
 
-    -- File explorer tree sidebar (VS Code-style). netrw is disabled above so it
-    -- doesn't conflict. <leader>e toggles it; inside the tree, g? shows help.
+    -- File explorer tree sidebar (VS Code-style). Built-in `dir` is disabled
+    -- above so it doesn't conflict. <leader>e toggles it; inside the tree, g? shows help.
     -- https://github.com/nvim-tree/nvim-tree.lua
     {
         "nvim-tree/nvim-tree.lua",
         -- Lazy-load on <leader>e, except when opening a directory (`nvim .`),
-        -- since netrw is disabled and nvim-tree needs to be loaded to show it.
+        -- since built-in `dir` is disabled and nvim-tree needs to be loaded to show it.
         lazy = not (vim.fn.argc(-1) == 1 and vim.fn.isdirectory(vim.fn.argv(0)) == 1),
         cmd = { "NvimTreeToggle", "NvimTreeOpen", "NvimTreeFocus", "NvimTreeFindFile" },
         keys = {

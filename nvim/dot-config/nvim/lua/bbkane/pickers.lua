@@ -109,6 +109,7 @@ MiniPick.registry.buffer_diagnostics = function()
                         { { vim.trim(src), "Comment" } },
                         { { sep, "NonText" } },
                     }
+                    opts.virt_lines_overflow = "wrap"
                 end
             end
             vim.api.nvim_buf_set_extmark(buf_id, diag_ns, i - 1, 0, opts)
@@ -133,8 +134,31 @@ end, { desc = "LSP: project diagnostics (picker)" })
 -- (or ~-relative when outside it) plus the line number, left-truncated and dimmed,
 -- pinned to the window's right edge so paths line up. Matching still runs on the
 -- full item.text, so filtering by name (or path) is unchanged.
-local path_mod = require("bbkane.path")
 local ws_symbol_ns = vim.api.nvim_create_namespace("bbkane_ws_symbols")
+
+-- Truncate `s` from the LEFT to fit `width` display cells, prefixing the kept
+-- tail with "…" (counted in the width). Returns `s` unchanged if it already fits.
+local function truncate_left(s, width)
+    if width <= 0 then
+        return ""
+    end
+    if vim.fn.strdisplaywidth(s) <= width then
+        return s
+    end
+    local ellipsis = "…"
+    local budget = width - vim.fn.strdisplaywidth(ellipsis)
+    local chars = vim.fn.split(s, "\\zs") -- per-character (multibyte-safe)
+    local tail, used = {}, 0
+    for i = #chars, 1, -1 do
+        local w = vim.fn.strdisplaywidth(chars[i])
+        if used + w > budget then
+            break
+        end
+        used = used + w
+        table.insert(tail, 1, chars[i])
+    end
+    return ellipsis .. table.concat(tail)
+end
 
 -- Right-truncate to `width` display cells with a trailing "…".
 local function truncate_right(s, width)
@@ -175,7 +199,7 @@ local function make_workspace_symbol_show(root)
             local icon, icon_hl = MiniIcons.get("lsp", kind)
             local left = (icon or "") .. " " .. name
             local p = item.path or ""
-            local disp = path_mod.relative_to(p, root) or vim.fn.fnamemodify(p, ":~")
+            local disp = (root and root ~= "" and vim.fs.relpath(root, p)) or vim.fn.fnamemodify(p, ":~")
             disp = disp .. ":" .. (item.lnum or 1)
             rows[i] = { left = left, icon_len = #(icon or ""), icon_hl = icon_hl, disp = disp }
             max_name = math.max(max_name, vim.fn.strdisplaywidth(left))
@@ -192,7 +216,7 @@ local function make_workspace_symbol_show(root)
         for i, r in ipairs(rows) do
             local left = truncate_right(r.left, name_w)
             local left_field = left .. string.rep(" ", name_w - vim.fn.strdisplaywidth(left))
-            local disp = path_mod.truncate_left(r.disp, path_w)
+            local disp = truncate_left(r.disp, path_w)
             local path_field = string.rep(" ", path_w - vim.fn.strdisplaywidth(disp)) .. disp
             lines[i] = left_field .. string.rep(" ", gap) .. path_field
             marks[i] = { icon_len = r.icon_len, icon_hl = r.icon_hl, path_start = #left_field + gap }

@@ -20,7 +20,7 @@ end
 local function replace_with_link(srow, scol, erow, ecol, desc)
     local link = clipboard_url()
     local text = "[" .. desc .. "](" .. link .. ")"
-    vim.api.nvim_buf_set_text(0, srow, scol, erow, ecol, { text })
+    vim.api.nvim_buf_set_text(0, srow, scol, erow, ecol, text)
     local col
     if desc == "" then
         col = scol + 1 -- inside the brackets: [<here>](...)
@@ -57,7 +57,7 @@ local function visual_link()
     end
     local end_line = vim.api.nvim_buf_get_lines(0, erow, erow + 1, false)[1] or ""
     local eend = math.min(ecol + 1, #end_line) -- inclusive selection -> exclusive end
-    local desc = table.concat(vim.api.nvim_buf_get_text(0, srow, scol, erow, eend, {}), " ")
+    local desc = table.concat(vim.api.nvim_buf_get_text(0, srow, scol, erow, eend), " ")
     vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Esc>", true, false, true), "nx", false)
     local r, c = replace_with_link(srow, scol, erow, eend, desc)
     vim.cmd("startinsert")
@@ -67,10 +67,10 @@ end
 -- <C-k> (Cmd+k doesn't reach Neovim in a terminal). Buffer-local to markdown;
 -- free since Copilot uses Alt-based keys (lazy.lua). Insert mode wraps the word
 -- under the cursor; visual mode wraps the selection.
-vim.keymap.set("i", "<C-k>", insert_link, { buffer = true, desc = "Insert markdown link from clipboard" })
-vim.keymap.set("x", "<C-k>", visual_link, { buffer = true, desc = "Wrap selection in a markdown link" })
+vim.keymap.set("i", "<C-k>", insert_link, { buf = 0, desc = "Insert markdown link from clipboard" })
+vim.keymap.set("x", "<C-k>", visual_link, { buf = 0, desc = "Wrap selection in a markdown link" })
 
 -- Save the clipboard image to <file>.assets/<timestamp>.<ext> and link it
 -- (img-clip.nvim in lazy.lua, loaded for markdown). <C-v> is Vim's
 -- literal-insert, so use Alt-v; left Option sends <M-...> in kitty and WezTerm.
-vim.keymap.set("i", "<M-v>", "<cmd>PasteImage<cr>", { buffer = true, desc = "Paste image from clipboard" })
+vim.keymap.set("i", "<M-v>", "<cmd>PasteImage<cr>", { buf = 0, desc = "Paste image from clipboard" })

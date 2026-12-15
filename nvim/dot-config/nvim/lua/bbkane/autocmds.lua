@@ -53,9 +53,9 @@ vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufWritePost' }, {
 })
 
 -- Surface LSP progress so I can tell when a server is done loading/indexing
--- (gopls "Loading packages", rust_analyzer "Indexing", ...). The $/progress
--- value has kind = begin | report | end. Only "begin"/"end" are notified - the
--- frequent "report" (percentage) updates would flood :messages.
+-- (gopls "Loading packages", rust_analyzer "Indexing", ...). Native progress
+-- messages update in-place in the default statusline and emit OSC 9;4 terminal
+-- progress bars without flooding :messages.
 vim.api.nvim_create_autocmd('LspProgress', {
     group = bbkane_augroup,
     callback = function(ev)
@@ -64,11 +64,16 @@ vim.api.nvim_create_autocmd('LspProgress', {
         if not client or type(val) ~= 'table' then
             return
         end
-        if val.kind == 'begin' then
-            vim.notify(client.name .. ': ' .. (val.title or 'working') .. '…', vim.log.levels.INFO)
-        elseif val.kind == 'end' then
-            vim.notify(client.name .. ': ' .. (val.title or '') .. ' done', vim.log.levels.INFO)
-        end
+        local title = val.title and (client.name .. ': ' .. val.title) or client.name
+        local msg = val.message or (val.kind == 'end' and 'done' or '…')
+        vim.api.nvim_echo({ { msg } }, false, {
+            id = 'lsp.' .. ev.data.client_id .. '.' .. tostring(ev.data.params.token),
+            kind = 'progress',
+            source = 'vim.lsp',
+            title = title,
+            status = val.kind ~= 'end' and 'running' or 'success',
+            percent = val.percentage,
+        })
     end,
 })
 

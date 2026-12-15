@@ -73,8 +73,7 @@ local function complete_or_accept()
     end
     return vim.fn.complete_info({ "selected" }).selected == -1 and "<C-n><C-y>" or "<C-y>"
 end
-vim.keymap.set("i", "<C-Space>", complete_or_accept, { expr = true, desc = "Open/accept completion" })
-vim.keymap.set("i", "<C-@>", complete_or_accept, { expr = true, desc = "Open/accept completion" })
+vim.keymap.set("i", { "<C-Space>", "<C-@>" }, complete_or_accept, { expr = true, desc = "Open/accept completion" })
 
 -- CodeLens (gopls' actionable hints, e.g. "run go mod tidy" on go.mod, generate,
 -- govulncheck). Neovim 0.12's codelens is a self-refreshing capability (like
@@ -135,7 +134,7 @@ vim.keymap.set("n", "<leader>cl", vim.lsp.codelens.run, { desc = "LSP: run code 
 
 vim.diagnostic.config({
     -- virtual_text = true,
-    virtual_lines = true,
+    virtual_lines = { overflow = "auto" },
     severity_sort = true,
 })
 
@@ -147,9 +146,9 @@ vim.diagnostic.config({
 --   disabled       turn diagnostics off entirely
 -- Underlines, signs, and severity_sort stay on for every display mode.
 local diagnostic_modes = {
-    virtual_lines = { virtual_lines = true, virtual_text = false },
+    virtual_lines = { virtual_lines = { overflow = "auto" }, virtual_text = false },
     virtual_text  = { virtual_lines = false, virtual_text = true },
-    current_line  = { virtual_lines = { current_line = true }, virtual_text = false },
+    current_line  = { virtual_lines = { current_line = true, overflow = "auto" }, virtual_text = false },
     no_text       = { virtual_lines = false, virtual_text = false },
 }
 local function set_diagnostic_mode(mode)
