@@ -55,17 +55,21 @@ wezterm.on("window-config-reloaded", function()
     if not theme_file then
         return
     end
+    local contents = prompt_theme .. "\n"
     local current <close> = io.open(theme_file, "r")
-    if current and current:read(#prompt_theme + 2) == prompt_theme .. "\n" then
+    if current and current:read(#contents + 1) == contents then
         return
     end
 
-    local ok, _, err = wezterm.run_child_process({
-        "/bin/sh", "-c", [[printf '%s\n' "$2" > "$1"]],
-        "wezterm-prompt-theme", theme_file, prompt_theme,
-    })
-    if not ok then
+    local file, err = io.open(theme_file, "w")
+    if not file then
         wezterm.log_error("Cannot update the zsh prompt theme: " .. err)
+        return
+    end
+    local written, write_err = file:write(contents)
+    local closed, close_err = file:close()
+    if not written or not closed then
+        wezterm.log_error("Cannot update the zsh prompt theme: " .. (write_err or close_err))
     end
 end)
 
