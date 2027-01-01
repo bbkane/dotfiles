@@ -249,31 +249,13 @@ This is deliberately the last plugin loaded because it wraps ZLE widgets.
 
 ## Prompt
 
-[`dot-zshrc_entry.zsh`](./dot-zshrc_entry.zsh) initializes the prompt with
-`zp_prompt_terminal_theme`, which queries the terminal background once at
-startup using OSC 11 and zsh builtins. The first call to
-`zp_prompt` (including through `zp_prompt_pastel`) registers the prompt hooks,
-enables `prompt_subst`, and disables virtualenv's built-in prompt formatting.
-Initialization runs once per shell; changing colors does not repeat it.
-Without either call, the prompt hooks and global settings remain untouched.
+- **Startup:** Detects the terminal background with OSC 11; defaults to dark.
+- **Local WezTerm:** Reads `${XDG_CACHE_HOME:-$HOME/.cache}/wezterm/prompt-theme`
+  before each new prompt. A missing or invalid cache leaves the colors unchanged.
+- **Fixed palette:** Run `zp_prompt` for default colors or
+  `zp_prompt_pastel dodgerblue lightgreen` for a custom gradient.
 
 ![zp_prompt](./README_img/zp_prompt.png)
-
-It provides:
-
-- customizable colors
-- Python virtual environment and Git status
-- non-zero return codes
-- a subsecond timestamp and timezone
-- an ASCII-only, SSH/SCP-friendly host and directory display
-
-With `pastel` installed, configure a standalone gradient after sourcing the prompt module:
-
-```zsh
-zp_prompt_pastel dodgerblue lightgreen
-```
-
-Use `zp_prompt` with no argument for its default 8-bit colors.
 
 ## More notes
 

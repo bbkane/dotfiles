@@ -47,6 +47,8 @@ zp_gen_colors_printf_random() {
 # create and assign to PROMPT
 zp_prompt() {
 	[[ -v zp_prompt_initialized ]] || zp_prompt_init
+	# Explicit palettes stay fixed until terminal theme detection is enabled again.
+	add-zsh-hook -d precmd zp_prompt_theme_precmd
 
 	# must be a newline delimited string of colors with 7 elements
 	local zsh_prompt_colors_str="$1"
@@ -106,10 +108,29 @@ zp_prompt_pastel() {
 	zp_prompt "$(pastel gradient -n 7 "$@" | pastel format hex)"
 }
 
-# Query only at startup, before ZLE owns terminal input.
+zp_prompt_theme_precmd() {
+	# Don't replace a prompt assigned directly by the user or a plugin.
+	[[ "$PROMPT" == "${zp_prompt_theme_templates[light]}" || "$PROMPT" == "${zp_prompt_theme_templates[dark]}" ]] || return 0
+	local theme
+	if [[ -f "$zp_prompt_theme_file" && -r "$zp_prompt_theme_file" ]] &&
+		IFS= read -r theme < "$zp_prompt_theme_file" && [[ "$theme" == (light|dark) ]]; then
+		PROMPT=${zp_prompt_theme_templates[$theme]}
+	fi
+	return 0
+}
+
+zp_prompt_theme_palette() {
+	if [[ "$1" == light ]]; then
+		zp_prompt_pastel '#005faf' '#006b3c'
+	else
+		zp_prompt_pastel dodgerblue lightgreen
+	fi
+}
+
 zp_prompt_terminal_theme() {
 	local theme=dark
 	if [[ -t 0 && -t 1 && "$TERM" != dumb ]]; then
+		# Query only at startup, before ZLE owns terminal input.
 		zmodload zsh/datetime
 		local response='' char
 		local -F deadline=$(( EPOCHREALTIME + 0.25 )) remaining
@@ -142,10 +163,17 @@ zp_prompt_terminal_theme() {
 		fi
 	fi
 
-	if [[ "$theme" == light ]]; then
-		zp_prompt_pastel '#005faf' '#006b3c'
+	if [[ "${TERM_PROGRAM-}" == WezTerm && -z "${SSH_CONNECTION-}" ]]; then
+		typeset -g zp_prompt_theme_file="${XDG_CACHE_HOME:-$HOME/.cache}/wezterm/prompt-theme"
+		typeset -gA zp_prompt_theme_templates
+		zp_prompt_theme_palette light
+		zp_prompt_theme_templates[light]=$PROMPT
+		zp_prompt_theme_palette dark
+		zp_prompt_theme_templates[dark]=$PROMPT
+		PROMPT=${zp_prompt_theme_templates[$theme]}
+		add-zsh-hook precmd zp_prompt_theme_precmd
 	else
-		zp_prompt_pastel dodgerblue lightgreen
+		zp_prompt_theme_palette "$theme"
 	fi
 }
 

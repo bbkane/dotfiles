@@ -30,8 +30,44 @@ config.term = 'xterm-256color'
 -- config.color_scheme = 'Modus-Vivendi'
 -- config.color_scheme = 'MaterialDarker'
 local appearance = wezterm.gui and wezterm.gui.get_appearance() or "Dark"
-config.color_scheme = appearance:find("Dark") and
+local prompt_theme = appearance:find("Dark") and "dark" or "light"
+config.color_scheme = prompt_theme == "dark" and
     'Nucolors (terminal.sexy)' or 'Builtin Solarized Light'
+
+-- Keep the initialized path across config reloads in this GUI process.
+local theme_file = wezterm.GLOBAL.zsh_prompt_theme_file
+if wezterm.gui and not theme_file then
+    local cache_home = os.getenv("XDG_CACHE_HOME")
+    if not cache_home or cache_home == "" then
+        cache_home = wezterm.home_dir .. "/.cache"
+    end
+    local cache_dir = cache_home .. "/wezterm"
+    local ok, _, err = wezterm.run_child_process({ "mkdir", "-p", "-m", "700", "--", cache_dir })
+    if ok then
+        theme_file = cache_dir .. "/prompt-theme"
+        wezterm.GLOBAL.zsh_prompt_theme_file = theme_file
+    else
+        wezterm.log_error("Cannot create the zsh prompt theme cache directory: " .. err)
+    end
+end
+
+wezterm.on("window-config-reloaded", function()
+    if not theme_file then
+        return
+    end
+    local current <close> = io.open(theme_file, "r")
+    if current and current:read(#prompt_theme + 2) == prompt_theme .. "\n" then
+        return
+    end
+
+    local ok, _, err = wezterm.run_child_process({
+        "/bin/sh", "-c", [[printf '%s\n' "$2" > "$1"]],
+        "wezterm-prompt-theme", theme_file, prompt_theme,
+    })
+    if not ok then
+        wezterm.log_error("Cannot update the zsh prompt theme: " .. err)
+    end
+end)
 
 if is_darwin then
     config.font_size = 18.0

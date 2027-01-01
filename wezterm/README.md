@@ -7,6 +7,9 @@
 - Better navigation keys (`Opt+Left/Right` for word jumps, `Ctrl+Shift+Left/Right` to move tabs)
 - Dynamic scrollbar behavior (auto-hide when not needed)
 - `open-uri` handler opens links in Firefox
+- Publishes whether the configured color scheme is light or dark to the
+  [local zsh prompt](../zsh/README.md#prompt) via
+  `${XDG_CACHE_HOME:-$HOME/.cache}/wezterm/prompt-theme` on configuration reload
 
 ## Install
 
