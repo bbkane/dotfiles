@@ -64,14 +64,87 @@ vim.api.nvim_create_autocmd({ "TextChangedI", "TextChangedP" }, {
 -- highlighted match, <C-e> dismisses.
 vim.o.completeopt = "menu,menuone,noinsert,fuzzy"
 
--- <C-Space>: open the completion menu, or - if it is already open - accept the
--- highlighted match (selecting the top match first in the rare case none is
--- highlighted). Also mapped to <C-@>, which is what some terminals send for it.
-local function complete_or_accept()
-    if vim.fn.pumvisible() == 0 then
-        return "<C-x><C-o>"
+-- <C-Space>: open LSP completion (falling back to <C-n> buffer-word completion
+-- only if no LSP client returns results), or - if the menu is already open -
+-- accept the highlighted match. Also mapped to <C-@> for terminals that send it.
+local fallback_group = vim.api.nvim_create_augroup("bbkane_lsp_complete_fallback", { clear = true })
+
+local function trigger_buffer_fallback(mode)
+    -- Empty LSP completion leaves Neovim in `ic` ("eval") mode, where plain
+    -- <C-n> stays in the empty list; <C-e> exits it before triggering <C-n>.
+    local keys = mode == "ic" and "<C-e><C-n>" or "<C-n>"
+    vim.api.nvim_feedkeys(vim.keycode(keys), "n", false)
+end
+
+local function trigger_lsp_with_buffer_fallback()
+    local bufnr = vim.api.nvim_get_current_buf()
+    vim.api.nvim_clear_autocmds({ group = fallback_group })
+    local pos = vim.api.nvim_win_get_cursor(0)
+    local tick = vim.b[bufnr].changedtick
+    local pending = {}
+    local saw_any = false
+
+    vim.api.nvim_create_autocmd("LspRequest", {
+        group = fallback_group,
+        buf = bufnr,
+        callback = function(ev)
+            local req = ev.data.request
+            if req.method ~= "textDocument/completion" then
+                return
+            end
+            local key = ev.data.client_id .. ":" .. ev.data.request_id
+            if req.type == "pending" then
+                pending[key] = true
+                saw_any = true
+            elseif pending[key] then
+                pending[key] = nil
+                if not next(pending) then
+                    vim.api.nvim_clear_autocmds({ group = fallback_group })
+                    -- Schedule after vim.lsp.completion's own response handler runs.
+                    vim.schedule(function()
+                        local mode = vim.api.nvim_get_mode().mode
+                        if vim.api.nvim_get_current_buf() ~= bufnr
+                            or (mode ~= "i" and mode ~= "ic")
+                            or vim.b[bufnr].changedtick ~= tick
+                            or not vim.deep_equal(vim.api.nvim_win_get_cursor(0), pos)
+                            or vim.fn.pumvisible() ~= 0
+                        then
+                            return
+                        end
+                        trigger_buffer_fallback(mode)
+                    end)
+                end
+            end
+        end,
+    })
+
+    vim.api.nvim_create_autocmd("InsertLeave", {
+        group = fallback_group,
+        buf = bufnr,
+        once = true,
+        callback = function()
+            vim.api.nvim_clear_autocmds({ group = fallback_group })
+        end,
+    })
+
+    vim.lsp.completion.get()
+    if not saw_any then
+        vim.api.nvim_clear_autocmds({ group = fallback_group })
+        if vim.fn.pumvisible() == 0 then
+            trigger_buffer_fallback(vim.api.nvim_get_mode().mode)
+        end
     end
-    return vim.fn.complete_info({ "selected" }).selected == -1 and "<C-n><C-y>" or "<C-y>"
+end
+
+local function complete_or_accept()
+    if vim.fn.pumvisible() ~= 0 then
+        return vim.fn.complete_info({ "selected" }).selected == -1 and "<C-n><C-y>" or "<C-y>"
+    end
+    if #vim.lsp.get_clients({ bufnr = 0, method = "textDocument/completion" }) == 0 then
+        return "<C-n>"
+    end
+    vim.schedule(trigger_lsp_with_buffer_fallback)
+    return ""
 end
 vim.keymap.set("i", { "<C-Space>", "<C-@>" }, complete_or_accept, { expr = true, desc = "Open/accept completion" })
 

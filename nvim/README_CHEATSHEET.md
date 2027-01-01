@@ -44,7 +44,7 @@ Generic finders. The LSP-specific pickers (diagnostics, symbols, outline) are in
 | Set diagnostic display mode             | `:Diagnostics`        | Added                             |
 | Buffer diagnostics (picker)             | `<leader>d`           | Added                             |
 | Project diagnostics (picker)            | `<leader>D`           | mini.extra; all loaded buffers    |
-| Open / accept completion                | `<C-Space>` / `<C-@>` | Added; insert mode                |
+| Open / accept completion                | `<C-Space>` / `<C-@>` | Added; insert mode (LSP, falls back to `<C-n>` buffer words) |
 | Run code lens under cursor              | `<leader>cl`          | Added                             |
 
 ## Misc
